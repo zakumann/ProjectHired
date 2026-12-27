@@ -6,26 +6,34 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Animation/AnimBlueprint.h"
+#include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 // Sets default values
 AFPSCharacter::AFPSCharacter()
 {
- 	// Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
+    // Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
+    PrimaryActorTick.bCanEverTick = true;
 
+    // CapsuleHeigtSet
+    GetCapsuleComponent()->InitCapsuleSize(42.0f, 90.0f);
+        
     // 1인칭 메시 (팔)
     FirstPersonMeshComponent = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FirstPersonMesh"));
     FirstPersonMeshComponent->SetupAttachment(GetMesh());
     FirstPersonMeshComponent->FirstPersonPrimitiveType = EFirstPersonPrimitiveType::FirstPerson;
     FirstPersonMeshComponent->SetCollisionProfileName(FName("NoCollision"));
 
+    // 3인칭 메시: 뒤로 20만큼 오프셋 (발 위치 및 그림자 기준)
+    GetMesh()->SetRelativeLocation(FVector(-20.0f, 0.0f, -90.0f));
+    GetMesh()->SetRelativeRotation(FRotator(0.0f, -90.0f, 0.0f));
     // 3인칭 메시는 일반 월드 오브젝트로 취급
     GetMesh()->FirstPersonPrimitiveType = EFirstPersonPrimitiveType::WorldSpaceRepresentation;
 
     // 카메라: head 소켓에 부착
     FirstPersonCameraComponent = CreateDefaultSubobject<UCameraComponent>(TEXT("FirstPersonCamera"));
     FirstPersonCameraComponent->SetupAttachment(FirstPersonMeshComponent, FName("head"));
+    FirstPersonCameraOffset = FVector(2.8f, 25.0f, 0.0f);
     FirstPersonCameraComponent->SetRelativeLocationAndRotation(FirstPersonCameraOffset, FRotator(0.0f, 90.0f, -90.0f));
     FirstPersonCameraComponent->bUsePawnControlRotation = true;
 
@@ -43,18 +51,20 @@ AFPSCharacter::AFPSCharacter()
 // Called when the game starts or when spawned
 void AFPSCharacter::BeginPlay()
 {
-	Super::BeginPlay();
-	
-    if (FirstPersonDefaultAnim) // null 체크로 크래시 방지
+    Super::BeginPlay();
+
+    if (FirstPersonMeshComponent)
     {
-        FirstPersonMeshComponent->SetAnimInstanceClass(FirstPersonDefaultAnim->GeneratedClass);
-        GetMesh()->SetAnimInstanceClass(FirstPersonDefaultAnim->GeneratedClass);
-
-        // Blueprint에서 바꾼 값이 반영되도록 BeginPlay에서 적용
-        GetCharacterMovement()->MaxWalkSpeedCrouched = CrouchSpeed;
-        UpdateMovementSpeed();
-
         DefaultFirstPersonMeshZ = FirstPersonMeshComponent->GetRelativeLocation().Z;
+
+        // 상체(목·머리)가 카메라를 가리지 않도록 숨김 처리
+        FirstPersonMeshComponent->HideBoneByName(FName("neck_01"), EPhysBodyOp::PBO_None);
+    }
+
+    if (CharacterAnimClass)
+    {
+        FirstPersonMeshComponent->SetAnimInstanceClass(CharacterAnimClass);
+        GetMesh()->SetAnimInstanceClass(CharacterAnimClass);
     }
 
     // 가시성 및 그림자
@@ -91,7 +101,7 @@ void AFPSCharacter::Tick(float DeltaTime)
 // Called to bind functionality to input
 void AFPSCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
-	Super::SetupPlayerInputComponent(PlayerInputComponent);
+    Super::SetupPlayerInputComponent(PlayerInputComponent);
 
     if (UEnhancedInputComponent* EIC = CastChecked<UEnhancedInputComponent>(PlayerInputComponent))
     {

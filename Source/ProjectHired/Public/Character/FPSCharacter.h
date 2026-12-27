@@ -50,7 +50,7 @@ public:
 	float FirstPersonScale = 0.6f;
 
 	UPROPERTY(EditAnywhere, Category = Animation)
-	TObjectPtr<UAnimBlueprint> FirstPersonDefaultAnim;
+	TSubclassOf<UAnimInstance> CharacterAnimClass;
 
 protected:
 	// Called when the game starts or when spawned
@@ -73,7 +73,7 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = Input)
 	TObjectPtr<UInputAction> CrouchAction;
-public:	
+public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
