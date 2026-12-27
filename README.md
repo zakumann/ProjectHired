@@ -7,3 +7,11 @@ Start Project
 
 - Move, Look, Jump, Sprint, Crouch
 = True FPS Style
+
+
+27/12/2026
+- Character Animation.
+- ABP_FirstPerson
+
+Hotfix
+- Fix JumpStart and Land animation
